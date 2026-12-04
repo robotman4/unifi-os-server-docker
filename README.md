@@ -39,7 +39,7 @@ Data lives in named volumes, so `docker compose down` / `up -d` keeps your confi
 ## Moving from an old controller
 
 Restore a backup with the same Network version as the old controller, then switch. If the old controller
-runs 10.x, build that version first (see below). Point the inform DNS name at this host, stop the old
+runs 10.6.109, use the `6.0.19-10.6.109` image tag (other versions: build it, see below). Point the inform DNS name at this host, stop the old
 controller, and the devices reconnect.
 
 ## Build it yourself
