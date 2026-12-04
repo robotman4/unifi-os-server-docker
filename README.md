@@ -2,50 +2,79 @@
 
 UniFi OS Server **6.0.19** + UniFi Network **11.0.99** as a Docker image, behind Traefik.
 
-No Ubiquiti files are included. You download them, and the build turns them into an image.
+Image: [`robotman4/unifi-os-server`](https://hub.docker.com/r/robotman4/unifi-os-server)
 
 ## Setup
 
-Needs: x86_64 Linux, Docker, and Traefik on an external network (`proxy_internal`, entrypoint `https`,
-`insecureSkipVerify=true`).
+Needs: x86_64 Linux, Docker, and Traefik on an external network `proxy_internal` (entrypoint `https`,
+`insecureSkipVerify=true`, since UOS serves a self-signed cert).
 
-```sh
-# 1. UOS installer (linux-x64 6.0.19) from https://ui.com/download/releases/unifi-os-server
-cp ~/Downloads/*-linux-x64-6.0.19-*-x64 installer.bin
+1. Get `compose.yml` and `.env.example` from this repo:
 
-# 2. Network debs, checksum-verified (version optional, default latest)
-./fetch-debs.py 11.0.99
+   ```sh
+   mkdir uos && cd uos
+   curl -LO https://raw.githubusercontent.com/robotman4/unifi-os-server-docker/master/compose.yml
+   curl -L -o .env https://raw.githubusercontent.com/robotman4/unifi-os-server-docker/master/.env.example
+   ```
 
-# 3. Set DOMAIN and UOS_SYSTEM_IP (IP devices use to reach the controller)
-cp .env.example .env
+2. Edit `.env`:
+   - `DOMAIN`: the hostname Traefik serves the UI on
+   - `UOS_SYSTEM_IP`: the IP devices use to reach the controller
 
-# 4. Build + start (first boot takes a few minutes)
-docker compose up -d --build
-```
+3. Edit `compose.yml`:
+   - `hostname:` set it to the name devices should inform to (e.g. your `DOMAIN`)
+   - `ports:` uncomment `8080` (inform) and `3478/udp` (STUN) when you want to adopt devices
+   - `TZ` and the Traefik labels to fit your setup
+
+4. Start it. The first boot takes a few minutes.
+
+   ```sh
+   docker compose up -d
+   ```
 
 Open `https://$DOMAIN` and run the setup wizard.
 
-## Update
+Data lives in named volumes, so `docker compose down` / `up -d` keeps your config.
 
-Get a new `installer.bin` and/or run `./fetch-debs.py <version>`, bump `NETWORK_VERSION` in the `Dockerfile`
-(the build refuses a deb that doesn't match) and the image tag in `compose.yml`, then `docker compose up -d --build`. Don't update from the UI (it won't work in Docker).
+## Moving from an old controller
 
-Betas: `./fetch-debs.py --beta` (needs your instance's update token, see `./fetch-debs.py --help`), then
-`docker compose build --build-arg NETWORK_VERSION=<beta version>`.
+Restore a backup with the same Network version as the old controller, then switch. If the old controller
+runs 10.x, build that version first (see below). Point the inform DNS name at this host, stop the old
+controller, and the devices reconnect.
+
+## Build it yourself
+
+No Ubiquiti files are in this repo. Download them yourself:
+
+```sh
+# UOS installer (linux-x64 6.0.19) from https://ui.com/download/releases/unifi-os-server
+cp ~/Downloads/*-linux-x64-6.0.19-*-x64 installer.bin
+./fetch-debs.py 11.0.99    # Network debs from Ubiquiti's update API, checksum-verified
+docker compose up -d --build
+```
+
+Other Network version: `./fetch-debs.py <version>` and
+`docker compose build --build-arg NETWORK_VERSION=<version>` (the build refuses a deb that doesn't match).
+Betas: `./fetch-debs.py --beta`, see `./fetch-debs.py --help`.
+
+## Updates
+
+Update by pulling or building a new image, not from the UI: UniFi OS updates don't work in Docker.
+Turn off automatic application updates in the UI's update settings.
 
 ## How it works
 
 - The installer is an ELF with a zip appended. The Dockerfile unzips `image.tar` and flattens it into a rootfs.
-- Network 11.0.99 is installed on top of the bundled 10.6.106. There's no standalone 11.x deb.
-  `fetch-debs.py` gets it from Ubiquiti's update API, the same place UOS gets it.
+- Network is upgraded from the bundled 10.6.106 with debs from Ubiquiti's update API (there's no
+  standalone 11.x deb).
 - Two fixes for the missing host-side "UOS Server Manager":
   - the setup wizard's legacy-Network check is patched to answer "no" (otherwise: blank page)
   - apps installed from the UI are restored from `/persistent/dpkg` when the container is recreated
-- Data lives in named volumes (`data`, `persistent`, `srv`, ...). Network 11 stores its data in PostgreSQL inside the container.
 
 ## Credits
 
 Built on [unihosted/unifi-os-server-docker](https://github.com/unihosted/unifi-os-server-docker) by UniHosted.
 `uos-entrypoint.sh`, the layer-extraction logic in the `Dockerfile` and the compose layout come from there. Thank you!
 
-Not affiliated with Ubiquiti Inc.
+UniFi and UniFi OS are trademarks of Ubiquiti Inc. This project is not affiliated with or endorsed by
+Ubiquiti. Official software: [ui.com/download](https://ui.com/download).
