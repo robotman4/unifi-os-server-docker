@@ -1,6 +1,6 @@
 services:
   uos:
-    image: robotman4/unifi-os-server:6.0.19-11.0.99
+    image: robotman4/unifi-os-server:6.0.24-11.1.61
     build: . # only used with --build (see README)
     hostname: uos.example.com # UOS uses its hostname as the inform host devices connect to
     restart: unless-stopped

@@ -1,6 +1,6 @@
 # UniFi OS Server in Docker
 
-UniFi OS Server **6.0.19** + UniFi Network **11.0.99** as a Docker image, behind Traefik.
+UniFi OS Server **6.0.24** + UniFi Network **11.1.61** as a Docker image, behind Traefik.
 
 Image: [`robotman4/unifi-os-server`](https://hub.docker.com/r/robotman4/unifi-os-server)
 
@@ -39,7 +39,7 @@ Data lives in named volumes, so `docker compose down` / `up -d` keeps your confi
 ## Moving from an old controller
 
 Restore a backup with the same Network version as the old controller, then switch. If the old controller
-runs 10.6.109, use the `6.0.19-10.6.109` image tag (other versions: build it, see below). Point the inform DNS name at this host, stop the old
+runs 10.6.109, use the `6.0.24-10.6.109` image tag (other versions: build it, see below). Point the inform DNS name at this host, stop the old
 controller, and the devices reconnect.
 
 ## Build it yourself
@@ -47,9 +47,9 @@ controller, and the devices reconnect.
 No Ubiquiti files are in this repo. Download them yourself:
 
 ```sh
-# UOS installer (linux-x64 6.0.19) from https://ui.com/download/releases/unifi-os-server
-cp ~/Downloads/*-linux-x64-6.0.19-*-x64 installer.bin
-./fetch-debs.py 11.0.99    # Network debs from Ubiquiti's update API, checksum-verified
+# UOS installer (linux-x64 6.0.24) from https://ui.com/download/releases/unifi-os-server
+cp ~/Downloads/*-linux-x64-6.0.24-*-x64 installer.bin
+./fetch-debs.py 11.1.61    # Network debs from Ubiquiti's update API, checksum-verified
 docker compose up -d --build
 ```
 
@@ -65,7 +65,7 @@ Turn off automatic application updates in the UI's update settings.
 ## How it works
 
 - The installer is an ELF with a zip appended. The Dockerfile unzips `image.tar` and flattens it into a rootfs.
-- Network is upgraded from the bundled 10.6.106 with debs from Ubiquiti's update API (there's no
+- Network is upgraded from the bundled version with debs from Ubiquiti's update API (there's no
   standalone 11.x deb).
 - Two fixes for the missing host-side "UOS Server Manager":
   - the setup wizard's legacy-Network check is patched to answer "no" (otherwise: blank page)

@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # Based on https://github.com/unihosted/unifi-os-server-docker (UniHosted), adapted for UOS 6.0
 # Build context needs (see README.md for where to get them):
-#   installer.bin                UOS 6.0.19 linux-x64 installer
-#   unifi.deb                    Network app 11.0.99 (uos-deb13)
+#   installer.bin                UOS 6.0.24 linux-x64 installer
+#   unifi.deb                    Network app 11.1.61 (uos-deb13)
 #   unifi-matter-controller.deb  dependency of unifi.deb, not in the base image
 
 FROM ubuntu:22.04 AS extractor
@@ -45,9 +45,9 @@ FROM scratch
 
 COPY --from=extractor /rootfs /
 
-# Upgrade the bundled Network app (10.6.106). unifi.deb must match NETWORK_VERSION;
+# Upgrade the bundled Network app. unifi.deb must match NETWORK_VERSION;
 # override for betas: docker compose build --build-arg NETWORK_VERSION=11.1.47
-ARG NETWORK_VERSION="11.0.99"
+ARG NETWORK_VERSION="11.1.61"
 # Ubiquiti's dpkg hooks log via systemd-cat, which needs journald; park them during the build.
 RUN --mount=type=bind,target=/debs <<'INSTALL'
 set -e
@@ -67,10 +67,12 @@ INSTALL
 # whether a legacy Network install exists. There is no manager in Docker, so the call 500s and the
 # wizard never renders. Answer "no" locally. Fails the build if the call is gone/renamed.
 RUN f=/usr/share/unifi-core/app/service.js \
-    && grep -q 'await xa("hasLegacyNet",{})' $f \
-    && sed -i 's/await xa("hasLegacyNet",{})/({body:{hasLegacyNet:false}})/' $f
+    && call='await [A-Za-z_$][A-Za-z0-9_$]*("hasLegacyNet",{})' \
+    && grep -q "$call" $f \
+    && sed -i "s/$call/({body:{hasLegacyNet:false}})/" $f \
+    && ! grep -q '("hasLegacyNet",{})' $f
 
-ARG UOS_SERVER_VERSION="6.0.19"
+ARG UOS_SERVER_VERSION="6.0.24"
 ENV UOS_SERVER_VERSION="${UOS_SERVER_VERSION}" \
     APP_VERSION="${UOS_SERVER_VERSION}" \
     APP_MODEL="UOSSERVER" \
